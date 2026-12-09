@@ -1,0 +1,39 @@
+name: Nirmaan CSR Tracker CI/CD
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript type check
+        run: npm run typecheck
+
+      - name: Run unit tests (RAG & alert engine)
+        run: npm test
+
+      - name: Build Next.js production bundle
+        env:
+          DATABASE_URL: postgresql://nirmaan:nirmaan@localhost:5432/nirmaan_csr
+          BETTER_AUTH_SECRET: ci-build-secret-placeholder
+          BETTER_AUTH_URL: http://localhost:3005
+        run: npm run build
+
+      - name: Verify Docker image build
+        run: docker build -t nirmaan-csr-tracker:${{ github.sha }} .

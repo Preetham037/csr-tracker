@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Next.js build & caches
+.next/
+out/
+tsconfig.tsbuildinfo
+
+# Local environment secrets (use .env.example as template)
+.env
+.env*.local
+
+# Local fallback blob storage
+.local-blobs/
+
+# OS & editor files
+.DS_Store
+*.log
+npm-debug.log*

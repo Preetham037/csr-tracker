@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: nirmaan_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nirmaan
+      POSTGRES_PASSWORD: nirmaan_dev_password
+      POSTGRES_DB: nirmaan_csr
+    ports:
+      - "5439:5432"
+    volumes:
+      - nirmaan_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nirmaan -d nirmaan_csr"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite:latest
+    container_name: nirmaan_azurite
+    restart: unless-stopped
+    command: "azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0 --tableHost 0.0.0.0"
+    ports:
+      - "10000:10000"
+      - "10001:10001"
+      - "10002:10002"
+    volumes:
+      - nirmaan_azurite_data:/data
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nirmaan_web
+    profiles: ["full"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      azurite:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql://nirmaan:nirmaan_dev_password@postgres:5432/nirmaan_csr
+      BETTER_AUTH_SECRET: nirmaan-hackathon-challenge1-super-secret-key-2026
+      BETTER_AUTH_URL: http://localhost:3005
+      NEXT_PUBLIC_APP_URL: http://localhost:3005
+      AZURE_STORAGE_CONNECTION_STRING: DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;
+      AZURE_STORAGE_CONTAINER: nirmaan-artifacts
+    ports:
+      - "3005:3005"
+
+volumes:
+  nirmaan_pgdata:
+  nirmaan_azurite_data:
